@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Книга">
+<meta name="theme-color" content="#12121f">
+<title>Книга</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:#12121f;color:#e8e8f0;font-size:16px;line-height:1.4;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#1a1a2e;border-bottom:1px solid #333355;min-height:56px;flex-shrink:0}
+header h1{font-size:18px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn{background:#2a2a4a;color:#e8e8f0;border:none;padding:8px 14px;border-radius:8px;font-size:15px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-family:inherit}
+.btn:active{background:#3a3a5a}
+.btn.primary{background:#7c5cff}
+.btn.danger{background:#ff5c7c}
+.btn.icon{padding:8px 12px;font-size:20px;line-height:1}
+main{flex:1;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch}
+.tabs{display:flex;background:#1a1a2e;border-bottom:1px solid #333355;flex-shrink:0}
+.tabs button{flex:1;background:none;border:none;color:#9898b8;padding:12px 4px;font-size:14px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;font-family:inherit}
+.tabs button.active{color:#a78bfa;border-bottom-color:#7c5cff}
+.card{background:#23233d;border-radius:12px;padding:14px;margin-bottom:10px;cursor:pointer;border:1px solid #333355}
+.card:active{background:#2a2a4a}
+.card h3{font-size:16px;font-weight:600;margin-bottom:4px;word-break:break-word}
+.card p{font-size:14px;color:#9898b8;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card .meta{font-size:12px;color:#7c7c9c;margin-top:6px}
+.empty{text-align:center;color:#7c7c9c;padding:40px 20px;font-size:15px;line-height:1.6}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:#7c5cff;color:#fff;border:none;font-size:30px;cursor:pointer;box-shadow:0 4px 16px rgba(124,92,255,.4);display:flex;align-items:center;justify-content:center;z-index:10;line-height:1;font-family:inherit}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:100}
+.modal-content{background:#1a1a2e;width:100%;max-height:92vh;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));overflow-y:auto}
+.modal-content h2{font-size:18px;margin-bottom:14px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;color:#9898b8;margin-bottom:4px}
+.field input,.field textarea,.field select{width:100%;background:#23233d;color:#e8e8f0;border:1px solid #333355;border-radius:8px;padding:10px 12px;font-size:15px;font-family:inherit;resize:vertical}
+.field textarea{min-height:70px}
+.field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:#7c5cff}
+.modal-actions{display:flex;gap:10px;margin-top:16px}
+.modal-actions .btn{flex:1;justify-content:center}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.check{display:flex;align-items:center;gap:6px;background:#23233d;padding:6px 10px;border-radius:8px;font-size:14px;cursor:pointer}
+.check input{width:auto}
+.editor{width:100%;height:100%;background:#12121f;color:#e8e8f0;border:none;padding:16px;font-size:17px;line-height:1.6;font-family:inherit;resize:none;outline:none}
+.row{display:flex;gap:10px;align-items:center}
+.spacer{flex:1}
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;text-transform:uppercase;white-space:nowrap}
+.badge.idea{background:#3a2a5a;color:#a78bfa}
+.badge.draft{background:#2a3a5a;color:#7cc0ff}
+.badge.done{background:#2a4a3a;color:#7cffa0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const KEY = 'kb_writer_v1';
+let data;
+try { data = JSON.parse(localStorage.getItem(KEY) || '{"books":[]}'); } catch(e) { data = {books:[]}; }
+if (!data.books) data.books = [];
+let state = { view: 'list', bookId: null, tab: 'scenes', modal: null };
+function save(){ localStorage.setItem(KEY, JSON.stringify(data)); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function findBook(id){ return data.books.find(b => b.id === id); }
+function ensureBookFields(b){ if(!b.scenes) b.scenes=[]; if(!b.characters) b.characters=[]; if(!b.world) b.world=[]; if(b.draft==null) b.draft=''; return b; }
+
+function render(){
+  document.getElementById('app').innerHTML = state.view === 'list' ? renderList() : renderBook();
+  bind();
+}
+
+function renderList(){
+  const books = data.books;
+  const list = books.length
+    ? books.map(b => `<div class="card" data-book="${b.id}"><h3>${esc(b.title)}</h3><div class="meta">${(b.scenes?.length||0)} сцен · ${(b.characters?.length||0)} героев · ${(b.world?.length||0)} записей мира</div></div>`).join('')
+    : `<div class="empty">Здесь будут ваши книги.<br>Нажмите «+», чтобы начать.</div>`;
+  return `<header><h1>Мои книги</h1><button class="btn icon" data-act="backup">⤓</button></header><main>${list}</main><button class="fab" data-act="new-book">+</button>${state.modal ? renderModal() : ''}`;
+}
+
+function renderBook(){
+  const b = findBook(state.bookId);
+  if (!b){ state.view='list'; return renderList(); }
+  ensureBookFields(b);
+  const tabs = [['scenes','Сцены'],['characters','Герои'],['world','Мир'],['draft','Черновик']];
+  const tabHTML = tabs.map(([k,l]) => `<button class="${state.tab===k?'active':''}" data-tab="${k}">${l}</button>`).join('');
+  let content = '';
+  if (state.tab === 'draft') content = `<textarea class="editor" id="editor" placeholder="Пишите здесь…">${esc(b.draft)}</textarea>`;
+  else if (state.tab === 'scenes') content = renderScenes(b);
+  else if (state.tab === 'characters') content = renderCharacters(b);
+  else if (state.tab === 'world') content = renderWorld(b);
+  const fab = state.tab === 'draft' ? '' : `<button class="fab" data-act="add-item">+</button>`;
+  return `<header><button class="btn icon" data-act="back">‹</button><h1>${esc(b.title)}</h1><button class="btn icon" data-act="menu">⋯</button></header><div class="tabs">${tabHTML}</div><main style="${state.tab==='draft'?'padding:0;overflow:hidden;display:flex':''}">${content}</main>${fab}${state.modal ? renderModal() : ''}`;
+}
+
+function renderScenes(b){
+  if (!b.scenes.length) return `<div class="empty">Пока нет сцен.<br>Добавьте первую.</div>`;
+  return b.scenes.map(s => {
+    const chars = (s.characters||[]).map(cid => b.characters.find(c=>c.id===cid)?.name).filter(Boolean).join(', ');
+    const meta = [chars, s.location ? '📍 ' + esc(s.location) : ''].filter(Boolean).join(' · ');
+    const st = s.status==='done'?'Готово':s.status==='draft'?'Черновик':'Идея';
+    return `<div class="card" data-scene="${s.id}"><div class="row"><h3>${esc(s.title||'Без названия')}</h3><span class="spacer"></span><span class="badge ${s.status||'idea'}">${st}</span></div>${s.summary?`<p>${esc(s.summary)}</p>`:''}${meta?`<div class="meta">${meta}</div>`:''}</div>`;
+  }).join('');
+}
+
+function renderCharacters(b){
+  if (!b.characters.length) return `<div class="empty">Пока нет героев.<br>Добавьте первого.</div>`;
+  return b.characters.map(c => `<div class="card" data-character="${c.id}"><h3>${esc(c.name||'Без имени')}</h3>${c.role?`<div class="meta">${esc(c.role)}</div>`:''}${c.description?`<p>${esc(c.description)}</p>`:''}</div>`).join('');
+}
+
+function renderWorld(b){
+  if (!b.world.length) return `<div class="empty">Пока нет записей мира.<br>Добавьте локацию, фракцию, магию или предмет.</div>`;
+  return b.world.map(w => `<div class="card" data-world="${w.id}"><div class="row"><h3>${esc(w.title||'Без названия')}</h3><span class="spacer"></span><span class="badge idea">${esc(w.type||'Другое')}</span></div>${w.description?`<p>${esc(w.description)}</p>`:''}</div>`).join('');
+}
+
+function renderModal(){
+  const m = state.modal;
+  const b = m.bookId ? findBook(m.bookId) : null;
+  if (m.type === 'new-book') return `<div class="modal"><div class="modal-content"><h2>Новая книга</h2><div class="field"><label>Название</label><input id="m-title" value="${esc(m.item?.title||'')}" autofocus></div><div class="modal-actions"><button class="btn" data-act="modal-cancel">Отмена</button><button class="btn primary" data-act="save-book">Создать</button></div></div></div>`;
+  if (m.type === 'scene'){
+    const s = m.item || {};
+    const charOpts = b.characters.map(c => `<label class="check"><input type="checkbox" data-char="${c.id}" ${(s.characters||[]).includes(c.id)?'checked':''}> ${esc(c.name||'Без имени')}</label>`).join('');
+    return `<div class="modal"><div class="modal-content"><h2>${s.id?'Сцена':'Новая сцена'}</h2>
+      <div class="field"><label>Название</label><input id="m-title" value="${esc(s.title||'')}"></div>
+      <div class="field"><label>Краткое описание</label><textarea id="m-summary">${esc(s.summary||'')}</textarea></div>
+      <div class="field"><label>Статус</label><select id="m-status"><option value="idea" ${s.status==='idea'?'selected':''}>Идея</option><option value="draft" ${s.status==='draft'?'selected':''}>Черновик</option><option value="done" ${s.status==='done'?'selected':''}>Готово</option></select></div>
+      <div class="field"><label>Локация</label><input id="m-location" value="${esc(s.location||'')}"></div>
+      ${b.characters.length?`<div class="field"><label>Герои в сцене</label><div class="checks">${charOpts}</div></div>`:''}
+      <div class="field"><label>Текст сцены</label><textarea id="m-text" style="min-height:160px">${esc(s.text||'')}</textarea></div>
+      <div class="modal-actions">${s.id?'<button class="btn danger" data-act="delete-item">Удалить</button>':''}<button class="btn" data-act="modal-cancel">Отмена</button><button class="btn primary" data-act="save-item">Сохранить</button></div>
+    </div></div>`;
+  }
+  if (m.type === 'character'){
+    const c = m.item || {};
+    return `<div class="modal"><div class="modal-content"><h2>${c.id?'Герой':'Новый герой'}</h2>
+      <div class="field"><label>Имя</label><input id="m-name" value="${esc(c.name||'')}"></div>
+      <div class="field"><label>Роль</label><input id="m-role" value="${esc(c.role||'')}" placeholder="Протагонист, антагонист…"></div>
+      <div class="field"><label>Краткое описание</label><textarea id="m-description">${esc(c.description||'')}</textarea></div>
+      <div class="field"><label>Внешность</label><textarea id="m-appearance">${esc(c.appearance||'')}</textarea></div>
+      <div class="field"><label>Характер</label><textarea id="m-personality">${esc(c.personality||'')}</textarea></div>
+      <div class="field"><label>Мотивация</label><textarea id="m-motivation">${esc(c.motivation||'')}</textarea></div>
+      <div class="field"><label>Арка развития</label><textarea id="m-arc">${esc(c.arc||'')}</textarea></div>
+      <div class="field"><label>Заметки</label><textarea id="m-notes">${esc(c.notes||'')}</textarea></div>
+      <div class="modal-actions">${c.id?'<button class="btn danger" data-act="delete-item">Удалить</button>':''}<button class="btn" data-act="modal-cancel">Отмена</button><button class="btn primary" data-act="save-item">Сохранить</button></div>
+    </div></div>`;
+  }
+  if (m.type === 'world'){
+    const w = m.item || {};
+    const opts = ['Локация','Фракция','Магия','Предмет','Другое'].map(t => `<option value="${t}" ${(w.type||'Другое')===t?'selected':''}>${t}</option>`).join('');
+    return `<div class="modal"><div class="modal-content"><h2>${w.id?'Запись мира':'Новая запись мира'}</h2>
+      <div class="field"><label>Тип</label><select id="m-type">${opts}</select></div>
+      <div class="field"><label>Название</label><input id="m-title" value="${esc(w.title||'')}"></div>
+      <div class="field"><label>Описание</label><textarea id="m-description" style="min-height:160px">${esc(w.description||'')}</textarea></div>
+      <div class="modal-actions">${w.id?'<button class="btn danger" data-act="delete-item">Удалить</button>':''}<button class="btn" data-act="modal-cancel">Отмена</button><button class="btn primary" data-act="save-item">Сохранить</button></div>
+    </div></div>`;
+  }
+  if (m.type === 'menu') return `<div class="modal"><div class="modal-content"><h2>${esc(b.title)}</h2><div class="field"><label>Название книги</label><input id="m-title" value="${esc(b.title)}"></div><div class="modal-actions"><button class="btn" data-act="modal-cancel">Закрыть</button><button class="btn primary" data-act="save-book-title">Сохранить</button></div><div style="margin-top:14px;display:flex;flex-direction:column;gap:8px"><button class="btn" data-act="export-md">Экспорт в Markdown</button><button class="btn" data-act="export-json">Экспорт в JSON</button><button class="btn danger" data-act="delete-book">Удалить книгу</button></div></div></div>`;
+  if (m.type === 'backup') return `<div class="modal"><div class="modal-content"><h2>Резервная копия</h2><p style="color:#9898b8;margin-bottom:14px;font-size:14px">Сохраните все книги в один файл или восстановите из копии.</p><div style="display:flex;flex-direction:column;gap:8px"><button class="btn primary" data-act="export-all">Скачать копию</button><button class="btn" data-act="import-all">Загрузить копию</button></div><div class="modal-actions"><button class="btn" data-act="modal-cancel">Закрыть</button></div></div></div>`;
+  return '';
+}
+
+function bind(){
+  document.querySelectorAll('[data-book]').forEach(el => el.onclick = () => { state.bookId = el.dataset.book; state.view = 'book'; state.tab = 'scenes'; render(); });
+  document.querySelectorAll('[data-tab]').forEach(el => el.onclick = () => { state.tab = el.dataset.tab; render(); });
+  document.querySelectorAll('[data-scene]').forEach(el => el.onclick = () => { const it = findBook(state.bookId).scenes.find(s => s.id === el.dataset.scene); state.modal = { type:'scene', bookId:state.bookId, item:{...it} }; render(); });
+  document.querySelectorAll('[data-character]').forEach(el => el.onclick = () => { const it = findBook(state.bookId).characters.find(c => c.id === el.dataset.character); state.modal = { type:'character', bookId:state.bookId, item:{...it} }; render(); });
+  document.querySelectorAll('[data-world]').forEach(el => el.onclick = () => { const it = findBook(state.bookId).world.find(w => w.id === el.dataset.world); state.modal = { type:'world', bookId:state.bookId, item:{...it} }; render(); });
+  document.querySelectorAll('[data-act]').forEach(el => el.onclick = () => handleAction(el.dataset.act));
+  const ed = document.getElementById('editor');
+  if (ed){ let t; ed.oninput = () => { clearTimeout(t); t = setTimeout(() => { findBook(state.bookId).draft = ed.value; save(); }, 400); }; }
+}
+
+function handleAction(act){
+  const b = state.bookId ? findBook(state.bookId) : null;
+  if (act === 'new-book'){ state.modal = { type:'new-book', item:{} }; render(); }
+  else if (act === 'save-book'){
+    const title = document.getElementById('m-title').value.trim() || 'Без названия';
+    const nb = { id: uid(), title, createdAt: Date.now(), scenes:[], characters:[], world:[], draft:'' };
+    data.books.push(nb); save();
+    state.modal = null; state.bookId = nb.id; state.view = 'book'; state.tab = 'scenes'; render();
+  }
+  else if (act === 'back'){ state.view='list'; state.bookId=null; state.modal=null; render(); }
+  else if (act === 'menu'){ state.modal = { type:'menu', bookId:state.bookId }; render(); }
+  else if (act === 'modal-cancel'){ state.modal = null; render(); }
+  else if (act === 'add-item'){
+    if (state.tab === 'scenes') state.modal = { type:'scene', bookId:state.bookId, item:{} };
+    if (state.tab === 'characters') state.modal = { type:'character', bookId:state.bookId, item:{} };
+    if (state.tab === 'world') state.modal = { type:'world', bookId:state.bookId, item:{} };
+    render();
+  }
+  else if (act === 'save-item'){
+    const m = state.modal; const book = findBook(m.bookId);
+    if (m.type === 'scene'){
+      const item = { id: m.item.id || uid(), title: document.getElementById('m-title').value.trim(), summary: document.getElementById('m-summary').value.trim(), status: document.getElementById('m-status').value, location: document.getElementById('m-location').value.trim(), text: document.getElementById('m-text').value, characters: Array.from(document.querySelectorAll('[data-char]:checked')).map(el => el.dataset.char), updatedAt: Date.now() };
+      const i = book.scenes.findIndex(s => s.id === item.id); if (i>=0) book.scenes[i]=item; else book.scenes.push(item);
+    } else if (m.type === 'character'){
+      const item = { id: m.item.id || uid(), name: document.getElementById('m-name').value.trim(), role: document.getElementById('m-role').value.trim(), description: document.getElementById('m-description').value.trim(), appearance: document.getElementById('m-appearance').value.trim(), personality: document.getElementById('m-personality').value.trim(), motivation: document.getElementById('m-motivation').value.trim(), arc: document.getElementById('m-arc').value.trim(), notes: document.getElementById('m-notes').value.trim() };
+      const i = book.characters.findIndex(c => c.id === item.id); if (i>=0) book.characters[i]=item; else book.characters.push(item);
+    } else if (m.type === 'world'){
+      const item = { id: m.item.id || uid(), type: document.getElementById('m-type').value, title: document.getElementById('m-title').value.trim(), description: document.getElementById('m-description').value.trim() };
+      const i = book.world.findIndex(w => w.id === item.id); if (i>=0) book.world[i]=item; else book.world.push(item);
+    }
+    save(); state.modal = null; render();
+  }
+  else if (act === 'delete-item'){
+    if (!confirm('Удалить?')) return;
+    const m = state.modal; const book = findBook(m.bookId);
+    if (m.type === 'scene') book.scenes = book.scenes.filter(s => s.id !== m.item.id);
+    if (m.type === 'character'){ book.characters = book.characters.filter(c => c.id !== m.item.id); book.scenes.forEach(s => s.characters = (s.characters||[]).filter(cid => cid !== m.item.id)); }
+    if (m.type === 'world') book.world = book.world.filter(w => w.id !== m.item.id);
+    save(); state.modal = null; render();
+  }
+  else if (act === 'save-book-title'){ b.title = document.getElementById('m-title').value.trim() || 'Без названия'; save(); state.modal = null; render(); }
+  else if (act === 'delete-book'){
+    if (!confirm('Удалить книгу «' + b.title + '»?')) return;
+    data.books = data.books.filter(x => x.id !== b.id); save();
+    state.modal = null; state.view = 'list'; state.bookId = null; render();
+  }
+  else if (act === 'export-md'){ exportMarkdown(b); state.modal = null; render(); }
+  else if (act === 'export-json'){ downloadFile(b.title + '.json', JSON.stringify(b, null, 2), 'application/json'); state.modal = null; render(); }
+  else if (act === 'backup'){ state.modal = { type:'backup' }; render(); }
+  else if (act === 'export-all'){ downloadFile('writer-backup-' + new Date().toISOString().slice(0,10) + '.json', JSON.stringify(data, null, 2), 'application/json'); state.modal = null; render(); }
+  else if (act === 'import-all'){
+    const inp = document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
+    inp.onchange = async () => { const file = inp.files[0]; if (!file) return;
+      try { const parsed = JSON.parse(await file.text());
+        if (!parsed.books || !Array.isArray(parsed.books)) throw new Error('bad');
+        if (confirm('Заменить текущие данные? (' + parsed.books.length + ' книг)')){ data = parsed; save(); state.modal = null; render(); }
+      } catch(e){ alert('Не удалось загрузить файл'); }
+    };
+    inp.click();
+  }
+}
+
+function exportMarkdown(b){
+  let md = '# ' + b.title + '\n\n';
+  if (b.characters.length){ md += '## Герои\n\n'; b.characters.forEach(c => { md += '### ' + (c.name||'Без имени') + '\n\n'; if(c.role) md += '**Роль:** '+c.role+'\n\n'; if(c.description) md += c.description+'\n\n'; if(c.appearance) md += '**Внешность:** '+c.appearance+'\n\n'; if(c.personality) md += '**Характер:** '+c.personality+'\n\n'; if(c.motivation) md += '**Мотивация:** '+c.motivation+'\n\n'; if(c.arc) md += '**Арка:** '+c.arc+'\n\n'; if(c.notes) md += c.notes+'\n\n'; }); }
+  if (b.world.length){ md += '## Мир\n\n'; b.world.forEach(w => { md += '### ' + (w.title||'Без названия') + ' (' + (w.type||'') + ')\n\n' + (w.description||'') + '\n\n'; }); }
+  if (b.scenes.length){ md += '## Сцены\n\n'; b.scenes.forEach(s => { md += '### ' + (s.title||'Без названия') + '\n\n'; if(s.summary) md += '*' + s.summary + '*\n\n'; if(s.text) md += s.text + '\n\n'; }); }
+  if (b.draft) md += '## Черновик\n\n' + b.draft + '\n';
+  downloadFile(b.title + '.md', md, 'text/markdown');
+}
+
+function downloadFile(name, content, mime){
+  const blob = new Blob([content], {type: mime + ';charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
