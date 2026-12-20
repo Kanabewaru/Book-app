@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Книга">
+<meta name="theme-color" content="#0d0f16">
+<title>Книга</title>
+<style>
+:root{
+  --bg:#0d0f16; --bg2:#141824; --card:#1a2030; --card2:#22293c; --line:#2b3348;
+  --text:#eef1f8; --muted:#97a1b8; --accent:#7c5cff; --accent2:#a78bfa;
+  --danger:#ff5c7c; --ok:#4ade80; --warn:#fbbf24; --radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  background:radial-gradient(1200px 600px at 50% -10%,#1a1f3a 0%,var(--bg) 55%);
+  color:var(--text);font-size:16px;line-height:1.45;overflow:hidden;
+}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+header{
+  display:flex;align-items:center;gap:10px;padding:10px 14px;
+  background:rgba(20,24,36,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);min-height:62px;flex-shrink:0;
+}
+.header-text{flex:1;min-width:0}
+header h1{font-size:18px;font-weight:700;letter-spacing:-.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.subtitle{font-size:12px;color:var(--muted);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn{
+  width:40px;height:40px;border-radius:12px;background:var(--card2);color:var(--text);
+  border:1px solid var(--line);font-size:20px;line-height:1;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-family:inherit;
+}
+.icon-btn:active{background:#2d354c}
+.btn{
+  background:var(--card2);color:var(--text);border:1px solid var(--line);padding:10px 14px;
+  border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;
+}
+.btn:active{background:#2d354c}
+.btn.primary{background:linear-gradient(135deg,#8b6cff,#6a4ae8);border-color:transparent;box-shadow:0 6px 18px rgba(124,92,255,.3)}
+.btn.danger{background:linear-gradient(135deg,#ff6b88,#e04466);border-color:transparent}
+.btn.small{padding:6px 10px;font-size:13px;border-radius:10px}
+main{flex:1;overflow-y:auto;padding:14px 14px 96px;-webkit-overflow-scrolling:touch}
+.tabs{
+  display:flex;gap:8px;padding:10px 12px;background:rgba(20,24,36,.86);
+  border-bottom:1px solid var(--line);overflow-x:auto;flex-shrink:0;scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{
+  flex:0 0 auto;background:transparent;border:1px solid transparent;color:var(--muted);
+  padding:8px 13px;font-size:13px;font-weight:600;cursor:pointer;border-radius:999px;font-family:inherit;
+}
+.tabs button.active{color:#fff;background:linear-gradient(135deg,#342c68,#2a3150);border-color:#4a3f8a}
+.card{
+  background:linear-gradient(180deg,var(--card),#171c2a);border:1px solid var(--line);
+  border-radius:var(--radius);padding:14px;margin-bottom:10px;cursor:pointer;
+  box-shadow:0 6px 18px rgba(0,0,0,.16);transition:transform .08s ease,background .15s;
+}
+.card:active{transform:scale(.99);background:#20263a}
+.card h3{font-size:16px;font-weight:700;margin-bottom:4px;word-break:break-word}
+.card p{font-size:14px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card .meta{font-size:12px;color:#7f8aa4;margin-top:7px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.empty{text-align:center;color:var(--muted);padding:44px 20px;font-size:15px;line-height:1.6}
+.empty.small{padding:18px 10px;font-size:13px}
+.fab{
+  position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));
+  width:58px;height:58px;border-radius:50%;
+  background:linear-gradient(135deg,#8b6cff,#6a4ae8);color:#fff;border:none;font-size:30px;
+  cursor:pointer;box-shadow:0 8px 24px rgba(124,92,255,.45);
+  display:flex;align-items:center;justify-content:center;z-index:10;line-height:1;font-family:inherit;
+}
+.fab:active{transform:scale(.95)}
+.row{display:flex;gap:10px;align-items:center}
+.spacer{flex:1}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap}
+.badge.idea{background:#33275a;color:#b9a4ff}
+.badge.draft{background:#233a5a;color:#8cc8ff}
+.badge.done{background:#214636;color:#7ff0b0}
+.badge.timeline{background:#4a3a1f;color:#ffd27a;text-transform:none;font-size:11px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:11px;color:#cfd5e6;background:#2a3148;border:1px solid #3a4460;padding:3px 8px;border-radius:999px}
+.section-title{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 8px;font-size:12px;font-weight:800;color:var(--accent2);text-transform:uppercase;letter-spacing:.6px}
+.section-title:first-child{margin-top:4px}
+.section-meta{color:var(--muted);font-weight:600}
+.modal{position:fixed;inset:0;background:rgba(4,6,12,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center;z-index:100}
+.modal-content{
+  background:linear-gradient(180deg,#1b2133,#141824);width:100%;max-height:92dvh;
+  border-radius:22px 22px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));
+  overflow-y:auto;border-top:1px solid #3a4460;animation:sheetUp .2s ease-out;
+}
+@keyframes sheetUp{from{transform:translateY(18px);opacity:.7}to{transform:translateY(0);opacity:1}}
+.sheet-handle{width:42px;height:4px;border-radius:999px;background:#3d4660;margin:2px auto 14px}
+.modal-content h2{font-size:19px;margin-bottom:14px;letter-spacing:-.2px}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.small{font-size:12px}
+.field{margin-bottom:13px}
+.field label{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);margin-bottom:5px;font-weight:600}
+.hint{font-size:11px;color:#7f8aa4;font-weight:500}
+.field input,.field textarea,.field select{
+  width:100%;background:#161b2a;color:var(--text);border:1px solid var(--line);
+  border-radius:12px;padding:11px 12px;font-size:15px;font-family:inherit;resize:vertical;
+}
+.field textarea{min-height:76px}
+.field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,92,255,.15)}
+.modal-actions{display:flex;gap:10px;margin-top:16px}
+.modal-actions .btn{flex:1}
+.stack{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.check{display:flex;align-items:center;gap:7px;background:#161b2a;border:1px solid var(--line);padding:8px 10px;border-radius:10px;font-size:14px;cursor:pointer}
+.check input{width:auto}
+.editor-wrap{flex:1;display:flex;flex-direction:column;min-height:0}
+.editor-toolbar{display:flex;gap:6px;padding:10px 12px;background:rgba(20,24,36,.9);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;flex-shrink:0}
+.editor-toolbar::-webkit-scrollbar{display:none}
+.editor-toolbar button{
+  flex:0 0 auto;background:var(--card2);color:#dfe4f2;border:1px solid var(--line);
+  border-radius:9px;padding:7px 10px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;
+}
+.editor-toolbar button:active{background:#2f3750}
+.editor-toolbar.small{padding:6px 0;background:transparent;border:none;margin-bottom:6px}
+.editor{
+  flex:1;width:100%;min-height:0;background:transparent;color:var(--text);border:none;
+  padding:16px;font-size:17px;line-height:1.65;font-family:inherit;resize:none;outline:none;
+}
+.editor::placeholder{color:#5b6480}
+.editor-footer{
+  display:flex;justify-content:space-between;gap:10px;padding:9px 14px;
+  background:rgba(20,24,36,.94);border-top:1px solid var(--line);font-size:12px;color:var(--muted);flex-shrink:0;
+}
+.rel-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.rel-row input[type=checkbox]{width:20px;height:20px;flex-shrink:0;accent-color:var(--accent)}
+.rel-name{font-size:13px;min-width:78px;max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rel-input{flex:1;min-width:0}
+.backup-status{background:#161b2a;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--muted);margin:10px 0}
+.backup-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.backup-row{display:flex;align-items:center;gap:10px;background:#161b2a;border:1px solid var(--line);border-radius:12px;padding:10px}
+.backup-row>div:first-child{flex:1;min-width:0}
+.backup-time{font-size:13px;font-weight:700}
+.backup-meta{font-size:11px;color:var(--muted);margin-top:2px}
+.backup-actions{display:flex;gap:6px;flex-shrink:0}
+.toast{
+  position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:#252d44;border:1px solid #3d4866;color:#fff;padding:10px 16px;border-radius:999px;
+  font-size:13px;font-weight:600;z-index:300;box-shadow:0 8px 24px rgba(0,0,0,.35);white-space:nowrap;
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const KEY='kb_writer_v1';
+const BACKUP_KEY='kb_writer_autobackups_v1';
+const MAX_BACKUPS=8;
+
+function loadData(){
+  try{
+    const d=JSON.parse(localStorage.getItem(KEY)||'{"books":[]}');
+    if(!d.books) d.books=[];
+    return d;
+  }catch(e){ return {books:[]}; }
+}
+let data=loadData();
+let state={view:'list',bookId:null,tab:'scenes',modal:null,lastBackup:null};
+
+function save(){
+  try{ localStorage.setItem(KEY,JSON.stringify(data)); }
+  catch(e){ alert('Не удалось сохранить: недостаточно места на устройстве'); }
+}
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function findBook(id){ return data.books.find(b=>b.id===id); }
+function ensureBookFields(b){
+  if(!b) return b;
+  if(!b.chapters) b.chapters=[];
+  if(!b.scenes) b.scenes=[];
+  if(!b.characters) b.characters=[];
+  if(!b.world) b.world=[];
+  if(!b.timeline) b.timeline=[];
+  if(b.draft==null) b.draft='';
+  b.scenes.forEach(s=>{ if(!s.characters) s.characters=[]; });
+  b.characters.forEach(c=>{ if(!c.relationships) c.relationships=[]; });
+  return b;
+}
+function countWords(t){
+  if(!t) return 0;
+  const s=String(t).trim();
+  if(!s) return 0;
+  return s.split(/\s+/).filter(Boolean).length;
+}
+function bookWords(b){
+  let n=countWords(b.draft);
+  (b.scenes||[]).forEach(s=>{ n+=countWords(s.text); });
+  return n;
+}
+function fmtTime(t){
+  if(!t) return '—';
+  const d=new Date(t);
+  return d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+}
+function toast(msg){
+  const el=document.createElement('div');
+  el.className='toast'; el.textContent=msg;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),2200);
+}
+
+/* ---------- Автобэкап ---------- */
+function getBackups(){
+  try{ return JSON.parse(localStorage.getItem(BACKUP_KEY)||'[]'); }
+  catch(e){ return []; }
+}
+function setBackups(arr){
+  try{ localStorage.setItem(BACKUP_KEY,JSON.stringify(arr)); return true; }
+  catch(e){ return false; }
+}
+function createAutoBackup(reason,force){
+  const json=JSON.stringify(data);
+  let backups=getBackups();
+  if(!force && backups[0] && Date.now()-backups[0].time<9*60*1000) return false;
+  if(!force && backups[0]){
+    try{ if(JSON.stringify(backups[0].data)===json) return false; }catch(e){}
+  }
+  const snapshot={id:uid(),time:Date.now(),reason,data:JSON.parse(json)};
+  backups.unshift(snapshot);
+  const max=json.length>300000?3:MAX_BACKUPS;
+  while(backups.length>max) backups.pop();
+  let ok=setBackups(backups);
+  while(!ok && backups.length>1){
+    backups.pop();
+    ok=setBackups(backups);
+  }
+  if(ok) state.lastBackup=snapshot.time;
+  if(state.modal && state.modal.type==='backup') render();
+  return ok;
+}
+
+/* ---------- Рендер ---------- */
+function render(){
+  document.getElementById('app').innerHTML=state.view==='list'?renderList():renderBook();
+  bind();
+}
+
+function renderList(){
+  const totalWords=data.books.reduce((n,b)=>n+bookWords(b),0);
+  const list=data.books.length
+    ? data.books.map(b=>{
+        const w=bookWords(b);
+        return `<div class="card" data-book="${b.id}">
+          <h3>${esc(b.title)}</h3>
+          <div class="meta">
+            <span>${b.chapters.length} глав</span><span>·</span>
+            <span>${b.scenes.length} сцен</span><span>·</span>
+            <span>${b.characters.length} героев</span><span>·</span>
+            <span>${w} слов</span>
+          </div>
+        </div>`;
+      }).join('')
+    : `<div class="empty">Здесь будут ваши книги.<br>Нажмите «+», чтобы начать.</div>`;
+  return `<header>
+    <div class="header-text"><h1>Мои книги</h1><div class="subtitle">${data.books.length} книг · ${totalWords} слов</div></div>
+    <button class="icon-btn" data-act="backup" title="Резервные копии">⤓</button>
+  </header>
+  <main>${list}</main>
+  <button class="fab" data-act="new-book">+</button>
+  ${state.modal?renderModal():''}`;
+}
+
+function renderBook(){
+  const b=findBook(state.bookId);
+  if(!b){ state.view='list'; return renderList(); }
+  ensureBookFields(b);
+  const tabs=[['scenes','Сцены'],['chapters','Главы'],['characters','Герои'],['world','Мир'],['timeline','Таймлайн'],['draft','Черновик']];
+  const tabHTML=tabs.map(([k,l])=>`<button class="${state.tab===k?'active':''}" data-tab="${k}">${l}</button>`).join('');
+  let content='';
+  if(state.tab==='draft'){
+    content=`<div class="editor-wrap">
+      <div class="editor-toolbar">
+        <button type="button" data-md="bold" data-target="editor">Ж</button>
+        <button type="button" data-md="italic" data-target="editor"><i>К</i></button>
+        <button type="button" data-md="h2" data-target="editor">H2</button>
+        <button type="button" data-md="list" data-target="editor">• Список</button>
+        <button type="button" data-md="quote" data-target="editor">❝</button>
+        <button type="button" data-md="hr" data-target="editor">―</button>
+      </div>
+      <textarea class="editor" id="editor" placeholder="Пишите здесь…">${esc(b.draft)}</textarea>
+      <div class="editor-footer">
+        <span id="word-count">Слов: ${countWords(b.draft)} · Символов: ${b.draft.length}</span>
+        <span id="save-status">Сохранено</span>
+      </div>
+    </div>`;
+  } else if(state.tab==='scenes') content=renderScenes(b);
+  else if(state.tab==='chapters') content=renderChapters(b);
+  else if(state.tab==='characters') content=renderCharacters(b);
+  else if(state.tab==='world') content=renderWorld(b);
+  else if(state.tab==='timeline') content=renderTimeline(b);
+
+  const fab=state.tab==='draft'?'':`<button class="fab" data-act="add-item">+</button>`;
+  const mainStyle=state.tab==='draft'?'padding:0;overflow:hidden;display:flex;flex-direction:column':'';
+  return `<header>
+    <button class="icon-btn" data-act="back">‹</button>
+    <div class="header-text"><h1>${esc(b.title)}</h1><div class="subtitle">${bookWords(b)} слов</div></div>
+    <button class="icon-btn" data-act="menu">⋯</button>
+  </header>
+  <div class="tabs">${tabHTML}</div>
+  <main style="${mainStyle}">${content}</main>
+  ${fab}
+  ${state.modal?renderModal():''}`;
+}
+
+function sceneCard(b,s){
+  const chars=(s.characters||[]).map(cid=>b.characters.find(c=>c.id===cid)?.name).filter(Boolean).map(esc).join(', ');
+  const meta=[chars,s.location?'📍 '+esc(s.location):'',`${countWords(s.text)} сл.`].filter(Boolean).join(' · ');
+  const st=s.status==='done'?'Готово':s.status==='draft'?'Черновик':'Идея';
+  return `<div class="card" data-scene="${s.id}">
+    <div class="row"><h3>${esc(s.title||'Без названия')}</h3><span class="spacer"></span><span class="badge ${s.status||'idea'}">${st}</span></div>
+    ${s.summary?`<p>${esc(s.summary)}</p>`:''}
+    ${meta?`<div class="meta">${meta}</div>`:''}
+  </div>`;
+}
+
+function renderScenes(b){
+  if(!b.scenes.length) return `<div class="empty">Пока нет сцен.<br>Добавьте первую.</div>`;
+  const byChapter=new Map();
+  b.scenes.forEach(s=>{
+    const cid=s.chapterId||'';
+    if(!byChapter.has(cid)) byChapter.set(cid,[]);
+    byChapter.get(cid).push(s);
+  });
+  let html='';
+  if(b.chapters.length){
+    b.chapters.forEach(ch=>{
+      const list=byChapter.get(ch.id)||[];
+      if(list.length){
+        html+=`<div class="section-title"><span>${esc(ch.title||'Глава')}</span><span class="section-meta">${list.length}</span></div>`;
+        html+=list.map(s=>sceneCard(b,s)).join('');
+      }
+    });
+    const unassigned=b.scenes.filter(s=>!s.chapterId||!b.chapters.find(c=>c.id===s.chapterId));
+    if(unassigned.length){
+      html+=`<div class="section-title"><span>Без главы</span><span class="section-meta">${unassigned.length}</span></div>`;
+      html+=unassigned.map(s=>sceneCard(b,s)).join('');
+    }
+  } else {
+    html=b.scenes.map(s=>sceneCard(b,s)).join('');
+  }
+  return html||`<div class="empty">Пока нет сцен.</div>`;
+}
+
+function renderChapters(b){
+  if(!b.chapters.length) return `<div class="empty">Пока нет глав.<br>Добавьте первую.</div>`;
+  return b.chapters.map(ch=>{
+    const scenes=b.scenes.filter(s=>s.chapterId===ch.id);
+    const words=scenes.reduce((n,s)=>n+countWords(s.text),0);
+    return `<div class="card" data-chapter="${ch.id}">
+      <h3>${esc(ch.title||'Без названия')}</h3>
+      ${ch.summary?`<p>${esc(ch.summary)}</p>`:''}
+      <div class="meta"><span>${scenes.length} сцен</span><span>·</span><span>${words} слов</span></div>
+    </div>`;
+  }).join('');
+}
+
+function renderCharacters(b){
+  if(!b.characters.length) return `<div class="empty">Пока нет героев.<br>Добавьте первого.</div>`;
+  return b.characters.map(c=>{
+    const rels=(c.relationships||[]).map(r=>{
+      const t=b.characters.find(x=>x.id===r.targetId);
+      return t?`<span class="chip">${esc(t.name||'Без имени')}: ${esc(r.label||'связь')}</span>`:'';
+    }).filter(Boolean).join('');
+    return `<div class="card" data-character="${c.id}">
+      <h3>${esc(c.name||'Без имени')}</h3>
+      ${c.role?`<div class="meta">${esc(c.role)}</div>`:''}
+      ${c.description?`<p>${esc(c.description)}</p>`:''}
+      ${rels?`<div class="chips">${rels}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function renderWorld(b){
+  if(!b.world.length) return `<div class="empty">Пока нет записей мира.<br>Добавьте локацию, фракцию, магию или предмет.</div>`;
+  return b.world.map(w=>`<div class="card" data-world="${w.id}">
+    <div class="row"><h3>${esc(w.title||'Без названия')}</h3><span class="spacer"></span><span class="badge idea">${esc(w.type||'Другое')}</span></div>
+    ${w.description?`<p>${esc(w.description)}</p>`:''}
+  </div>`).join('');
+}
+
+function renderTimeline(b){
+  if(!b.timeline.length) return `<div class="empty">Пока нет событий.<br>Добавьте первое событие таймлайна.</div>`;
+  const sorted=[...b.timeline].sort((x,y)=>{
+    if(x.date&&y.date) return x.date.localeCompare(y.date,'ru');
+    if(x.date) return -1;
+    if(y.date) return 1;
+    return 0;
+  });
+  return sorted.map(e=>{
+    const scene=b.scenes.find(s=>s.id===e.sceneId);
+    const chars=(e.characters||[]).map(cid=>b.characters.find(c=>c.id===cid)?.name).filter(Boolean).map(esc).join(', ');
+    const meta=[scene?'Сцена: '+esc(scene.title||'Без названия'):'',chars].filter(Boolean).join(' · ');
+    return `<div class="card" data-timeline="${e.id}">
+      <div class="row"><h3>${esc(e.title||'Без названия')}</h3><span class="spacer"></span><span class="badge timeline">${esc(e.date||'—')}</span></div>
+      ${e.description?`<p>${esc(e.description)}</p>`:''}
+      ${meta?`<div class="meta">${meta}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function renderModal(){
+  const m=state.modal;
+  const b=m.bookId?findBook(m.bookId):null;
+
+  if(m.type==='new-book'){
+    return `<div class="modal"><div class="modal-content">
+      <div class="sheet-handle"></div><h2>Новая книга</h2>
+      <div class="field"><label>Название</label><input id="m-title" value="${esc(m.item?.title||'')}" autofocus></div>
+      <div class="modal-actions">
+        <button class="btn" data-act="modal-cancel">Отмена</button>
+        <button class="btn primary" data-act="save-book">Создать</button>
+      </div>
+    </div></div>`;
+  }
+
+  if(m.type==='scene'){
+    const s=m.item||{};
+    const chapterOpts=`<option value="">Без главы</option>`+b.chapters.map(ch=>`<option value="${ch.id}" ${s.chapterId===ch.id?'selected':''}>${esc(ch.title||'Глава')}</option>`).join('');
+    const charOpts=b.characters.map(c=>`<label class="check"><input type="checkbox" data-char="${c.id}" ${(s.characters||[]).includes(c.id)?'checked':''}> ${esc(c.name||'Без имени')}</label>`).join('');
+    return `<div class="modal"><div class="modal-content">
+      <div class="sheet-handle"></div><h2>${s.id?'Сцена':'Новая сцена'}</h2>
+      <div class="field"><label>Название</label><input id="m-title" value="${esc(s.title||'')}"></div>
+      <div class="field"><label>Краткое описание</label><textarea id="m-summary">${esc(s.summary||'')}</textarea></div>
+      <div class="field"><label>Статус</label><select id="m-status">
+        <option value="idea" ${s.status==='idea'?'selected':''}>Идея</option>
+        <option value="draft" ${s.status==='draft'?'selected':''}>Черновик</option>
+        <option value="done" ${s.status==='done'?'selected':''}>Готово</option>
+      </select></div>
+      <div class="field"><label>Глава</label><select id="m-chapter">${chapterOpts}</select></div>
+      <div class="field"><label>Локация</label><input id="m-location" value="${esc(s.location||'')}"></div>
+      ${b.characters.length?`<div class="field"><label>Герои в сцене</label><div class="checks">${charOpts}</div></div>`:''}
+      <div class="field">
+        <label>Текст сцены <span class="hint" id="m-text-count">${countWords(s.text)} сл.</span></label>
+        <div class="editor-toolbar small">
+          <button type="button" data-md="bold" data-target="m-text">Ж</button>
+          <button type="button" data-md="italic" data-target="m-text"><i>К</i></button>
+          <button type="button" data-md="h2" data-target="m-text">H2</button>
+          <button type="button" data-md="list" data-target="m-text">• Список</button>
+          <button type="button" data-md="quote" data-target="m-text">❝</button>
+        </div>
+        <textarea id="m-text" style="min-height:180px">${esc(s.text||'')}</textarea>
+      </div>
+      <div class="modal-actions">
+        ${s.id?'<button class="btn danger" data-act="delete-item">Удалить</button>':''}
+        <button class="btn" data-act="modal-cancel">Отмена</button>
+        <button class="btn primary" data-act="save-item">Сохранить</button>
+      </div>
+    </div></div>`;
+  }
+
+  if(m.type==='character'){
+    const c=m.item||{};
+    const others=b.characters.filter(x=>x.id!==c.id);
+    const relMap=new Map((c.relationships||[]).map(r=>[r.targetId,r.label]));
+    const relHTML=others.length
+      ? others.map(o=>`<div class="rel-row">
+          <input type="checkbox" data-rel-check="${o.id}" ${relMap.has(o.id)?'checked':''}>
+          <div class="rel-name">${esc(o.name||'Без имени')}</div>
+          <input class="rel-input" data-rel-input="${o.id}" value="${esc(relMap.get(o.id)||'')}" placeholder="кто он для героя…">
+        </div>`).join('')
+      : `<p class="muted small">Добавьте других героев, чтобы связать их.</p>`;
+    return `<div class="modal"><div class="modal-content">
+      <div class="sheet-handle"></div><h2>${c.id?'Герой':'Новый герой'}</h2>
+      <div class="field"><label>Имя</label><input id="m-name" value="${esc(c.name||'')}"></div>
+      <div class="field"><label>Роль</label><input id="m-role" value="${esc(c.role||'')}" placeholder="Протагонист, антагонист…"></div>
+      <div class="field"><label>Краткое описание</label><textarea id="m-description">${esc(c.description||'')}</textarea></div>
+      <div class="field"><label>Внешность</label><textarea id="m-appearance">${esc(c.appearance||'')}</textarea></div>
+      <div class="field"><label>Характер</label><textarea id="m-personality">${esc(c.personality||'')}</textarea></div>
+      <div class="field"><label>Мотивация</label><textarea id="m-motivation">${esc(c.motivation||'')}</textarea></div>
+      <div class="field"><label>Арка развития</label><textarea id="m-arc">${esc(c.arc||'')}</textarea></div>
+      <div class="field"><label>Заметки</label><textarea id="m-notes">${esc(c.notes||'')}</textarea></div>
+      <div class="field"><label>Связи с героями</label>${relHTML}</div>
+      <div class="modal-actions">
+        ${c.id?'<button class="btn danger" data-act="delete-item">Удалить</button>':''}
+        <button class="btn" data-act="modal-cancel">Отмена</button>
+        <button class="btn primary" data-act="save-item">Сохранить</button>
+      </div>
+    </div></div>`;
+  }
+
+  if(m.type==='world'){
+    const w=m.item||{};
+    const opts=['Локация','Фракция','Магия','Предмет','Другое'].map(t=>`<option value="${t}" ${(w.type||'Другое')===t?'selected':''}>${t}</option>`).join('');
+    return `<div class="modal"><div class="modal-content">
+      <div class="sheet-handle"></div><h2>${w.id?'Запись мира':'Новая запись мира'}</h2>
+      <div class="field"><label>Тип</label><select id="m-type">${opts}</select></div>
+      <div class="field"><label>Название</label><input id="m-title" value="${esc(w.title||'')}"></div>
+      <div class="field"><label>Описание</label><textarea id="m-description" style="min-height:160px">${esc(w.description||'')}</textarea></div>
+      <div class="modal-actions">
+        ${w.id?'<button class="btn danger" data-act="delete-item">Удалить</button>':''}
+        <button class="btn" data-act="modal-cancel">Отмена</button>
+        <button class="btn primary" data-act="save-item">Сохранить</button>
+      </div>
+    </div></div>`;
+  }
+
+  if(m.type==='chapter'){
+    const ch=m.item||{};
+    return `<div class="modal"><div class="modal-content">
+      <div class="sheet-handle"></div><h2>${ch.id?'Глава':'Новая глава'}</h2>
+      <div class="field"><label>Название</label><input id="m-title" value="${esc(ch.title||'')}"></div>
+      <div class="field"><label>Краткое содержание</label><textarea id="m-summary">${esc(ch.summary||'')}</textarea></div>
+      <div class="modal-actions">
+        ${ch.id?'<button class="btn danger" data-act="delete-item">Удалить</button>':''}
+        <button class="btn" data-act="modal-cancel">Отмена</button>
+        <button class="btn primary" data-act="save-item">Сохранить</button>
+      </div>
+    </div></div>`;
+  }
+
+  if(m.type==='timeline'){
+    const e=m.item||{};
+    const sceneOpts=`<option value="">Не привязано</option>`+b.scenes.map(s=>`<option value="${s.id}" ${e.sceneId===s.id?'selected':''}>${esc(s.title||'Без названия')}</option>`).join('');
+    const charOpts=b.characters.map(c=>`<label class="check"><input type="checkbox" data-tl-char="${c.id}" ${(e.characters||[]).includes(c.id)?'checked':''}> ${esc(c.name||'Без имени')}</label>`).join('');
+    return `<div class="modal"><div class="modal-content">
+      <div class="sheet-handle"></div><h2>${e.id?'Событие':'Новое событие'}</h2>
+      <div class="field"><label>Название</label><input id="m-title" value="${esc(e.title||'')}"></div>
+      <div class="field"><label>Дата / время</label><input id="m-date" value="${esc(e.date||'')}" placeholder="например, весна 1245"></div>
+      <div class="field"><label>Описание</label><textarea id="m-description" style="min-height:120px">${esc(e.description||'')}</textarea></div>
+      <div class="field"><label>Связанная сцена</label><select id="m-scene">${sceneOpts}</select></div>
+      ${b.characters.length?`<div class="field"><label>Участники</label><div class="checks">${charOpts}</div></div>`:''}
+      <div class="modal-actions">
+        ${e.id?'<button class="btn danger" data-act="delete-item">Удалить</button>':''}
+        <button class="btn" data-act="modal-cancel">Отмена</button>
+        <button class="btn primary" data-act="save-item">Сохранить</button>
+      </div>
+    </div></div>`;
+  }
+
+  if(m.type==='menu'){
+    return `<div class="modal"><div class="modal-content">
+      <div class="sheet-handle"></div><h2>${esc(b.title)}</h2>
+      <div class="field"><label>Название книги</label><input id="m-title" value="${esc(b.title)}"></div>
+      <div class="modal-actions">
+        <button class="btn" data-act="modal-cancel">Закрыть</button>
+        <button class="btn primary" data-act="save-book-title">Сохранить</button>
+      </div>
+      <div class="stack" style="margin-top:16px">
+        <button class="btn" data-act="export-md">Экспорт в Markdown</button>
+        <button class="btn" data-act="export-json">Экспорт в JSON</button>
+        <button class="btn danger" data-act="delete-book">Удалить книгу</button>
+      </div>
+    </div></div>`;
+  }
+
+  if(m.type==='backup'){
+    const bks=getBackups();
+    const rows=bks.length
+      ? bks.map(bk=>`<div class="backup-row">
+          <div>
+            <div class="backup-time">${fmtTime(bk.time)}</div>
+            <div class="backup-meta">${bk.reason==='manual'?'вручную':'авто'} · ${bk.data?.books?.length||0} книг</div>
+          </div>
+          <div class="backup-actions">
+            <button class="btn small" data-act="restore-backup" data-id="${bk.id}">Восстановить</button>
+            <button class="btn small" data-act="download-backup" data-id="${bk.id}">⤓</button>
+          </div>
+        </div>`).join('')
+      : `<div class="empty small">Пока нет автокопий. Они появятся через 10 минут или по кнопке.</div>`;
+    return `<div class="modal"><div class="modal-content">
+      <div class="sheet-handle"></div><h2>Резервные копии</h2>
+      <p class="muted">Автокопии создаются каждые 10 минут и хранятся только на этом устройстве. Для надёжности периодически скачивайте файл.</p>
+      <div class="backup-status">Последняя копия: ${bks[0]?fmtTime(bks[0].time):'—'}</div>
+      <div class="stack">
+        <button class="btn primary" data-act="backup-now">Создать копию сейчас</button>
+        <button class="btn" data-act="export-all">Скачать все книги (JSON)</button>
+        <button class="btn" data-act="import-all">Загрузить из файла</button>
+      </div>
+      <div class="backup-list">${rows}</div>
+      <div class="modal-actions"><button class="btn" data-act="modal-cancel">Закрыть</button></div>
+    </div></div>`;
+  }
+  return '';
+}
+
+/* ---------- События ---------- */
+function bind(){
+  document.querySelectorAll('[data-book]').forEach(el=>el.onclick=()=>{
+    state.bookId=el.dataset.book; state.view='book'; state.tab='scenes'; state.modal=null; render();
+  });
+  document.querySelectorAll('[data-tab]').forEach(el=>el.onclick=()=>{
+    state.tab=el.dataset.tab; state.modal=null; render();
+  });
+  document.querySelectorAll('[data-scene]').forEach(el=>el.onclick=()=>{
+    const it=findBook(state.bookId).scenes.find(s=>s.id===el.dataset.scene);
+    if(it) state.modal={type:'scene',bookId:state.bookId,item:{...it,characters:[...(it.characters||[])]}};
+    render();
+  });
+  document.querySelectorAll('[data-chapter]').forEach(el=>el.onclick=()=>{
+    const it=findBook(state.bookId).chapters.find(c=>c.id===el.dataset.chapter);
+    if(it) state.modal={type:'chapter',bookId:state.bookId,item:{...it}};
+    render();
+  });
+  document.querySelectorAll('[data-character]').forEach(el=>el.onclick=()=>{
+    const it=findBook(state.bookId).characters.find(c=>c.id===el.dataset.character);
+    if(it) state.modal={type:'character',bookId:state.bookId,item:{...it,relationships:[...(it.relationships||[])]}};
+    render();
+  });
+  document.querySelectorAll('[data-world]').forEach(el=>el.onclick=()=>{
+    const it=findBook(state.bookId).world.find(w=>w.id===el.dataset.world);
+    if(it) state.modal={type:'world',bookId:state.bookId,item:{...it}};
+    render();
+  });
+  document.querySelectorAll('[data-timeline]').forEach(el=>el.onclick=()=>{
+    const it=findBook(state.bookId).timeline.find(e=>e.id===el.dataset.timeline);
+    if(it) state.modal={type:'timeline',bookId:state.bookId,item:{...it,characters:[...(it.characters||[])]}};
+    render();
+  });
+  document.querySelectorAll('[data-act]').forEach(el=>el.onclick=()=>handleAction(el.dataset.act,el.dataset));
+  document.querySelectorAll('[data-md]').forEach(btn=>btn.onclick=(e)=>{
+    e.preventDefault();
+    applyMd(btn.dataset.md,btn.dataset.target);
+  });
+
+  const ed=document.getElementById('editor');
+  if(ed){
+    let t;
+    ed.oninput=()=>{
+      const status=document.getElementById('save-status');
+      if(status) status.textContent='Сохранение…';
+      updateDraftStats();
+      clearTimeout(t);
+      t=setTimeout(()=>{
+        const book=findBook(state.bookId);
+        if(book){ book.draft=ed.value; save(); }
+        const st=document.getElementById('save-status');
+        if(st) st.textContent='Сохранено';
+      },400);
+    };
+  }
+  const mtext=document.getElementById('m-text');
+  if(mtext){
+    mtext.oninput=()=>{
+      const c=document.getElementById('m-text-count');
+      if(c) c.textContent=countWords(mtext.value)+' сл.';
+    };
+  }
+}
+
+function updateDraftStats(){
+  const ed=document.getElementById('editor');
+  const wc=document.getElementById('word-count');
+  if(ed&&wc) wc.textContent=`Слов: ${countWords(ed.value)} · Символов: ${ed.value.length}`;
+}
+
+function applyMd(type,targetId){
+  const ta=document.getElementById(targetId);
+  if(!ta) return;
+  const start=ta.selectionStart, end=ta.selectionEnd;
+  const val=ta.value;
+  let before='',after='',placeholder='текст';
+  if(type==='bold'){ before='**'; after='**'; placeholder='жирный'; }
+  else if(type==='italic'){ before='*'; after='*'; placeholder='курсив'; }
+
+  if(before){
+    const selected=val.slice(start,end)||placeholder;
+    ta.value=val.slice(0,start)+before+selected+after+val.slice(end);
+    ta.focus();
+    ta.selectionStart=start+before.length;
+    ta.selectionEnd=start+before.length+selected.length;
+  } else if(type==='hr'){
+    const insert='\n\n---\n\n';
+    ta.value=val.slice(0,start)+insert+val.slice(end);
+    ta.focus();
+    ta.selectionStart=ta.selectionEnd=start+insert.length;
+  } else {
+    const prefix=type==='h2'?'## ':type==='list'?'- ':type==='quote'?'> ':'';
+    const lineStart=val.lastIndexOf('\n',start-1)+1;
+    const lineEnd=val.indexOf('\n',end);
+    const endPos=lineEnd===-1?val.length:lineEnd;
+    const block=val.slice(lineStart,endPos);
+    const lines=block.split('\n');
+    const newBlock=lines.map(l=>l.startsWith(prefix)?l:prefix+l).join('\n');
+    ta.value=val.slice(0,lineStart)+newBlock+val.slice(endPos);
+    ta.focus();
+    ta.selectionStart=lineStart;
+    ta.selectionEnd=lineStart+newBlock.length;
+  }
+  ta.dispatchEvent(new Event('input',{bubbles:true}));
+}
+
+function handleAction(act,ds={}){
+  const b=state.bookId?findBook(state.bookId):null;
+
+  if(act==='new-book'){ state.modal={type:'new-book',item:{}}; render(); }
+  else if(act==='save-book'){
+    const title=document.getElementById('m-title').value.trim()||'Без названия';
+    const nb={id:uid(),title,createdAt:Date.now(),chapters:[],scenes:[],characters:[],world:[],timeline:[],draft:''};
+    data.books.push(nb); save();
+    state.modal=null; state.bookId=nb.id; state.view='book'; state.tab='scenes'; render();
+  }
+  else if(act==='back'){ state.view='list'; state.bookId=null; state.modal=null; render(); }
+  else if(act==='menu'){ state.modal={type:'menu',bookId:state.bookId}; render(); }
+  else if(act==='modal-cancel'){ state.modal=null; render(); }
+  else if(act==='add-item'){
+    if(state.tab==='scenes') state.modal={type:'scene',bookId:state.bookId,item:{characters:[]}};
+    if(state.tab==='chapters') state.modal={type:'chapter',bookId:state.bookId,item:{}};
+    if(state.tab==='characters') state.modal={type:'character',bookId:state.bookId,item:{relationships:[]}};
+    if(state.tab==='world') state.modal={type:'world',bookId:state.bookId,item:{}};
+    if(state.tab==='timeline') state.modal={type:'timeline',bookId:state.bookId,item:{characters:[]}};
+    render();
+  }
+  else if(act==='save-item'){
+    const m=state.modal; const book=findBook(m.bookId);
+    if(!book) return;
+
+    if(m.type==='scene'){
+      const item={
+        id:m.item.id||uid(),
+        title:document.getElementById('m-title').value.trim(),
+        summary:document.getElementById('m-summary').value.trim(),
+        status:document.getElementById('m-status').value,
+        chapterId:document.getElementById('m-chapter').value,
+        location:document.getElementById('m-location').value.trim(),
+        text:document.getElementById('m-text').value,
+        characters:Array.from(document.querySelectorAll('[data-char]:checked')).map(el=>el.dataset.char),
+        updatedAt:Date.now()
+      };
+      const i=book.scenes.findIndex(s=>s.id===item.id);
+      if(i>=0) book.scenes[i]=item; else book.scenes.push(item);
+    }
+    else if(m.type==='character'){
+      const rels=[];
+      document.querySelectorAll('[data-rel-check]').forEach(chk=>{
+        const id=chk.dataset.relCheck;
+        const inp=document.querySelector(`[data-rel-input="${id}"]`);
+        const label=inp?inp.value.trim():'';
+        if(chk.checked||label) rels.push({targetId:id,label:label||'связь'});
+      });
+      const item={
+        id:m.item.id||uid(),
+        name:document.getElementById('m-name').value.trim(),
+        role:document.getElementById('m-role').value.trim(),
+        description:document.getElementById('m-description').value.trim(),
+        appearance:document.getElementById('m-appearance').value.trim(),
+        personality:document.getElementById('m-personality').value.trim(),
+        motivation:document.getElementById('m-motivation').value.trim(),
+        arc:document.getElementById('m-arc').value.trim(),
+        notes:document.getElementById('m-notes').value.trim(),
+        relationships:rels
+      };
+      const i=book.characters.findIndex(c=>c.id===item.id);
+      if(i>=0) book.characters[i]=item; else book.characters.push(item);
+    }
+    else if(m.type==='world'){
+      const item={
+        id:m.item.id||uid(),
+        type:document.getElementById('m-type').value,
+        title:document.getElementById('m-title').value.trim(),
+        description:document.getElementById('m-description').value.trim()
+      };
+      const i=book.world.findIndex(w=>w.id===item.id);
+      if(i>=0) book.world[i]=item; else book.world.push(item);
+    }
+    else if(m.type==='chapter'){
+      const item={
+        id:m.item.id||uid(),
+        title:document.getElementById('m-title').value.trim(),
+        summary:document.getElementById('m-summary').value.trim()
+      };
+      const i=book.chapters.findIndex(ch=>ch.id===item.id);
+      if(i>=0) book.chapters[i]=item; else book.chapters.push(item);
+    }
+    else if(m.type==='timeline'){
+      const item={
+        id:m.item.id||uid(),
+        title:document.getElementById('m-title').value.trim(),
+        date:document.getElementById('m-date').value.trim(),
+        description:document.getElementById('m-description').value.trim(),
+        sceneId:document.getElementById('m-scene').value,
+        characters:Array.from(document.querySelectorAll('[data-tl-char]:checked')).map(el=>el.dataset.tlChar)
+      };
+      const i=book.timeline.findIndex(e=>e.id===item.id);
+      if(i>=0) book.timeline[i]=item; else book.timeline.push(item);
+    }
+    save(); state.modal=null; render();
+  }
+  else if(act==='delete-item'){
+    if(!confirm('Удалить?')) return;
+    const m=state.modal; const book=findBook(m.bookId);
+    if(!book) return;
+    if(m.type==='scene'){
+      book.scenes=book.scenes.filter(s=>s.id!==m.item.id);
+      book.timeline.forEach(e=>{ if(e.sceneId===m.item.id) e.sceneId=''; });
+    }
+    if(m.type==='character'){
+      book.characters=book.characters.filter(c=>c.id!==m.item.id);
+      book.characters.forEach(c=>{ c.relationships=(c.relationships||[]).filter(r=>r.targetId!==m.item.id); });
+      book.scenes.forEach(s=>{ s.characters=(s.characters||[]).filter(cid=>cid!==m.item.id); });
+      book.timeline.forEach(e=>{ e.characters=(e.characters||[]).filter(cid=>cid!==m.item.id); });
+    }
+    if(m.type==='world') book.world=book.world.filter(w=>w.id!==m.item.id);
+    if(m.type==='chapter'){
+      book.chapters=book.chapters.filter(ch=>ch.id!==m.item.id);
+      book.scenes.forEach(s=>{ if(s.chapterId===m.item.id) s.chapterId=''; });
+    }
+    if(m.type==='timeline') book.timeline=book.timeline.filter(e=>e.id!==m.item.id);
+    save(); state.modal=null; render();
+  }
+  else if(act==='save-book-title'){
+    b.title=document.getElementById('m-title').value.trim()||'Без названия';
+    save(); state.modal=null; render();
+  }
+  else if(act==='delete-book'){
+    if(!confirm('Удалить книгу «'+b.title+'»?')) return;
+    data.books=data.books.filter(x=>x.id!==b.id); save();
+    state.modal=null; state.view='list'; state.bookId=null; render();
+  }
+  else if(act==='export-md'){ exportMarkdown(b); state.modal=null; render(); }
+  else if(act==='export-json'){ downloadFile(b.title+'.json',JSON.stringify(b,null,2),'application/json'); state.modal=null; render(); }
+  else if(act==='backup'){ state.modal={type:'backup'}; render(); }
+  else if(act==='backup-now'){
+    const ok=createAutoBackup('manual',true);
+    toast(ok?'Копия создана':'Не удалось сохранить копию');
+  }
+  else if(act==='restore-backup'){
+    const bk=getBackups().find(x=>x.id===ds.id);
+    if(!bk) return;
+    if(!confirm('Восстановить эту копию? Текущие данные будут заменены.')) return;
+    data=JSON.parse(JSON.stringify(bk.data));
+    if(!data.books) data.books=[];
+    data.books.forEach(ensureBookFields);
+    save();
+    state.view='list'; state.bookId=null; state.modal=null; render();
+    toast('Копия восстановлена');
+  }
+  else if(act==='download-backup'){
+    const bk=getBackups().find(x=>x.id===ds.id);
+    if(!bk) return;
+    const name='backup-'+new Date(bk.time).toISOString().slice(0,16).replace(/[:T]/g,'-')+'.json';
+    downloadFile(name,JSON.stringify(bk.data,null,2),'application/json');
+  }
+  else if(act==='export-all'){
+    downloadFile('writer-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(data,null,2),'application/json');
+    state.modal=null; render();
+  }
+  else if(act==='import-all'){
+    const inp=document.createElement('input');
+    inp.type='file'; inp.accept='.json,application/json';
+    inp.onchange=async()=>{
+      const file=inp.files[0]; if(!file) return;
+      try{
+        const parsed=JSON.parse(await file.text());
+        if(!parsed.books||!Array.isArray(parsed.books)) throw new Error('bad');
+        if(!confirm('Заменить текущие данные? ('+parsed.books.length+' книг)')) return;
+        parsed.books.forEach(ensureBookFields);
+        data=parsed; save();
+        state.modal=null; state.view='list'; state.bookId=null; render();
+        toast('Данные загружены');
+      }catch(e){ alert('Не удалось загрузить файл'); }
+    };
+    inp.click();
+  }
+}
+
+/* ---------- Экспорт ---------- */
+function sceneMd(s){
+  let md='#### '+(s.title||'Без названия')+'\n\n';
+  if(s.summary) md+='*'+s.summary+'*\n\n';
+  if(s.status) md+='Статус: '+(s.status==='done'?'Готово':s.status==='draft'?'Черновик':'Идея')+'\n\n';
+  if(s.location) md+='Локация: '+s.location+'\n\n';
+  if(s.text) md+=s.text+'\n\n';
+  return md;
+}
+
+function exportMarkdown(b){
+  let md='# '+b.title+'\n\n';
+
+  if(b.chapters.length){
+    md+='## Главы\n\n';
+    b.chapters.forEach(ch=>{
+      md+='### '+(ch.title||'Глава')+'\n\n';
+      if(ch.summary) md+=ch.summary+'\n\n';
+      const scenes=b.scenes.filter(s=>s.chapterId===ch.id);
+      scenes.forEach(s=>{ md+=sceneMd(s); });
+    });
+    const unassigned=b.scenes.filter(s=>!s.chapterId||!b.chapters.find(c=>c.id===s.chapterId));
+    if(unassigned.length){
+      md+='### Без главы\n\n';
+      unassigned.forEach(s=>{ md+=sceneMd(s); });
+    }
+  } else if(b.scenes.length){
+    md+='## Сцены\n\n';
+    b.scenes.forEach(s=>{ md+=sceneMd(s); });
+  }
+
+  if(b.characters.length){
+    md+='## Герои\n\n';
+    b.characters.forEach(c=>{
+      md+='### '+(c.name||'Без имени')+'\n\n';
+      if(c.role) md+='**Роль:** '+c.role+'\n\n';
+      if(c.description) md+=c.description+'\n\n';
+      if(c.appearance) md+='**Внешность:** '+c.appearance+'\n\n';
+      if(c.personality) md+='**Характер:** '+c.personality+'\n\n';
+      if(c.motivation) md+='**Мотивация:** '+c.motivation+'\n\n';
+      if(c.arc) md+='**Арка:** '+c.arc+'\n\n';
+      if(c.notes) md+=c.notes+'\n\n';
+      if(c.relationships&&c.relationships.length){
+        md+='**Связи:** '+c.relationships.map(r=>{
+          const t=b.characters.find(x=>x.id===r.targetId);
+          return (t?.name||'?')+' — '+(r.label||'связь');
+        }).join('; ')+'\n\n';
+      }
+    });
+  }
+
+  if(b.world.length){
+    md+='## Мир\n\n';
+    b.world.forEach(w=>{
+      md+='### '+(w.title||'Без названия')+' ('+(w.type||'')+')\n\n';
+      if(w.description) md+=w.description+'\n\n';
+    });
+  }
+
+  if(b.timeline.length){
+    md+='## Таймлайн\n\n';
+    const sorted=[...b.timeline].sort((x,y)=>{
+      if(x.date&&y.date) return x.date.localeCompare(y.date,'ru');
+      if(x.date) return -1; if(y.date) return 1; return 0;
+    });
+    sorted.forEach(e=>{
+      md+='### '+(e.date?e.date+' — ':'')+(e.title||'Без названия')+'\n\n';
+      if(e.description) md+=e.description+'\n\n';
+    });
+  }
+
+  if(b.draft) md+='## Черновик\n\n'+b.draft+'\n';
+  downloadFile(b.title+'.md',md,'text/markdown');
+}
+
+function downloadFile(name,content,mime){
+  const blob=new Blob([content],{type:mime+';charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+/* ---------- Старт ---------- */
+render();
+
+if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+
+const initialBackups=getBackups();
+state.lastBackup=initialBackups[0]?.time||null;
+if(!state.lastBackup||Date.now()-state.lastBackup>10*60*1000){
+  setTimeout(()=>createAutoBackup('startup',false),1500);
+}
+setInterval(()=>createAutoBackup('interval',false),10*60*1000);
+
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
